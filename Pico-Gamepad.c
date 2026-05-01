@@ -41,6 +41,21 @@ typedef struct TU_ATTR_PACKED
 }hid_gamepad_report_t;
 */
 
+/*
+mapa buttons:
+
+bit 1: A
+bit 2: B
+bit 3: X
+bit 4: Y
+bit 5: Left Bumper
+bit 6: Right Bumper
+bit 7: "Share"
+bit 8: "Options"/"Start"
+bit 9: "L3" (Joystick button left)
+bit 10: "R3" (Joystick button right)
+*/
+
 uint16_t tud_hid_get_report_cb(
     uint8_t instance,
     uint8_t report_id,
