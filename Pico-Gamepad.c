@@ -23,6 +23,10 @@
 #define GAMEPAD_Y_PIN 20
 #define GAMEPAD_B_PIN 21
 #define GAMEPAD_L3_PIN 22
+#define GAMEPAD_LB_PIN 5
+#define GAMEPAD_SHARE_PIN 4
+#define GAMEPAD_OPTIONS_PIN 3
+#define GAMEPAD_RB_PIN 2
 
 
 // Gamepad w TinyUSB ma taki wygląd
@@ -44,16 +48,16 @@ typedef struct TU_ATTR_PACKED
 /*
 mapa buttons:
 
-bit 1: A
-bit 2: B
-bit 3: X
-bit 4: Y
-bit 5: Left Bumper
-bit 6: Right Bumper
-bit 7: "Share"
-bit 8: "Options"/"Start"
-bit 9: "L3" (Joystick button left)
-bit 10: "R3" (Joystick button right)
+bit 0: A
+bit 1: B
+bit 2: X
+bit 3: Y
+bit 4: Left Bumper
+bit 5: Right Bumper
+bit 6: "Share"
+bit 7: "Options"/"Start"
+bit 8: "L3" (Joystick button left)
+bit 9: "R3" (Joystick button right)
 */
 
 uint16_t tud_hid_get_report_cb(
@@ -134,31 +138,49 @@ int main()
     gpio_init(GAMEPAD_Y_PIN);
     gpio_init(GAMEPAD_B_PIN);
     gpio_init(GAMEPAD_L3_PIN);
+    gpio_init(GAMEPAD_LB_PIN);
+    gpio_init(GAMEPAD_SHARE_PIN);
+    gpio_init(GAMEPAD_OPTIONS_PIN);
+    gpio_init(GAMEPAD_RB_PIN);
     gpio_set_dir(GAMEPAD_X_PIN, GPIO_IN);
     gpio_set_dir(GAMEPAD_A_PIN, GPIO_IN);
     gpio_set_dir(GAMEPAD_Y_PIN, GPIO_IN);
     gpio_set_dir(GAMEPAD_B_PIN, GPIO_IN);
     gpio_set_dir(GAMEPAD_L3_PIN, GPIO_IN);
+    gpio_set_dir(GAMEPAD_LB_PIN, GPIO_IN);
+    gpio_set_dir(GAMEPAD_SHARE_PIN, GPIO_IN);
+    gpio_set_dir(GAMEPAD_OPTIONS_PIN, GPIO_IN);
+    gpio_set_dir(GAMEPAD_RB_PIN, GPIO_IN);
     gpio_pull_up(GAMEPAD_X_PIN);
     gpio_pull_up(GAMEPAD_A_PIN);
     gpio_pull_up(GAMEPAD_Y_PIN);
     gpio_pull_up(GAMEPAD_B_PIN);
     gpio_pull_up(GAMEPAD_L3_PIN);
+    gpio_pull_up(GAMEPAD_LB_PIN);
+    gpio_pull_up(GAMEPAD_SHARE_PIN);
+    gpio_pull_up(GAMEPAD_OPTIONS_PIN);
+    gpio_pull_up(GAMEPAD_RB_PIN);
 
     int16_t coord_Y;
     int16_t coord_X;
 
     char buf[128];
 
+    uint32_t last_uart_time = 0;
+
     while (true) {
         tud_task();
 
-        if (tud_mounted()) {
-            uart_puts(UART_PORT, "MOUNTED\n\r");
-            gpio_put(LED_PIN, 1);
-        } else {
-            uart_puts(UART_PORT, "NOT MOUNTED\n\r");
-            gpio_put(LED_PIN, 0);
+        uint32_t now = to_ms_since_boot(get_absolute_time());
+        
+        if (now - last_uart_time >= 1000)  {
+            if (tud_mounted()) {
+                uart_puts(UART_PORT, "MOUNTED\n\r");
+                gpio_put(LED_PIN, 1);
+            } else {
+                uart_puts(UART_PORT, "NOT MOUNTED\n\r");
+                gpio_put(LED_PIN, 0);
+            }
         }
 
         adc_select_input(ADC_Y);
@@ -166,8 +188,10 @@ int main()
         adc_select_input(ADC_X);
         coord_X = adc_read() - 2048;
 
-        snprintf(buf, sizeof(buf), "RAW, X = %d, Y = %d\n\r", coord_X, coord_Y);
-        uart_puts(UART_PORT, buf);
+        if (now - last_uart_time >= 1000)  {
+            snprintf(buf, sizeof(buf), "RAW, X = %d, Y = %d\n\r", coord_X, coord_Y);
+            uart_puts(UART_PORT, buf);
+        }
 
         if (abs(coord_X) < 200) coord_X = 0;
         if (abs(coord_Y) < 200) coord_Y = 0;
@@ -183,17 +207,28 @@ int main()
             .buttons = 0
         };
 
-        if (!gpio_get(GAMEPAD_X_PIN)) report.buttons |= (1 << 2);
+        
         if (!gpio_get(GAMEPAD_A_PIN)) report.buttons |= (1 << 0);
-        if (!gpio_get(GAMEPAD_Y_PIN)) report.buttons |= (1 << 3);
         if (!gpio_get(GAMEPAD_B_PIN)) report.buttons |= (1 << 1);
+        if (!gpio_get(GAMEPAD_X_PIN)) report.buttons |= (1 << 2);
+        if (!gpio_get(GAMEPAD_Y_PIN)) report.buttons |= (1 << 3);
+        if (!gpio_get(GAMEPAD_LB_PIN)) report.buttons |= (1 << 4);
+        if (!gpio_get(GAMEPAD_RB_PIN)) report.buttons |= (1 << 5);
+        if (!gpio_get(GAMEPAD_SHARE_PIN)) report.buttons |= (1 << 6);
+        if (!gpio_get(GAMEPAD_OPTIONS_PIN)) report.buttons |= (1 << 7);
         if (!gpio_get(GAMEPAD_L3_PIN)) report.buttons |= (1 << 8);
 
-        snprintf(buf, sizeof(buf), "CORRECTED, X = %d, Y = %d\n\r", report.x, report.y);
-        uart_puts(UART_PORT, buf);
+        if (now - last_uart_time >= 1000)  {
+            last_uart_time = now;
+            snprintf(buf, sizeof(buf), "CORRECTED, X = %d, Y = %d\n\r", report.x, report.y);
+            uart_puts(UART_PORT, buf);
+
+            if (tud_hid_ready()) {
+                uart_puts(UART_PORT, "tud_hid works!\n\r");
+            }
+        }
 
         if (tud_hid_ready()) {
-            uart_puts(UART_PORT, "tud_hid works!\n\r");
             tud_hid_report(REPORT_ID_GAMEPAD, &report, sizeof(report));
         }
 
