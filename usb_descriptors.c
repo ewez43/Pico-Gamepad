@@ -77,10 +77,57 @@ uint8_t const * tud_descriptor_device_cb(void)
 
 uint8_t const desc_hid_report[] =
 {
-  //TUD_HID_REPORT_DESC_KEYBOARD( HID_REPORT_ID(REPORT_ID_KEYBOARD         )),
+  /*//TUD_HID_REPORT_DESC_KEYBOARD( HID_REPORT_ID(REPORT_ID_KEYBOARD         )),
   //TUD_HID_REPORT_DESC_MOUSE   ( HID_REPORT_ID(REPORT_ID_MOUSE            )),
   //TUD_HID_REPORT_DESC_CONSUMER( HID_REPORT_ID(REPORT_ID_CONSUMER_CONTROL )),
-  TUD_HID_REPORT_DESC_GAMEPAD ( HID_REPORT_ID(REPORT_ID_GAMEPAD          ))
+  TUD_HID_REPORT_DESC_GAMEPAD ( HID_REPORT_ID(REPORT_ID_GAMEPAD          ))*/
+    0x05, 0x01,        // Usage Page (Generic Desktop)
+    0x09, 0x05,        // Usage (Gamepad)
+    0xa1, 0x01,        // Collection (Application)
+    0x85, REPORT_ID_GAMEPAD, // Report ID
+
+    // 6 Axes (X, Y, Z, Rz, Rx, Ry) - 8 bits each
+    0x05, 0x01,        // Usage Page (Generic Desktop)
+    0x09, 0x30,        // Usage (X)
+    0x09, 0x31,        // Usage (Y)
+    0x09, 0x32,        // Usage (Z)
+    0x09, 0x35,        // Usage (Rz)
+    0x09, 0x33,        // Usage (Rx)
+    0x09, 0x34,        // Usage (Ry)
+    0x15, 0x81,        // Logical Minimum (-127)
+    0x25, 0x7f,        // Logical Maximum (127)
+    0x75, 0x08,        // Report Size (8)
+    0x95, 0x06,        // Report Count (6)
+    0x81, 0x02,        // Input (Data, Var, Abs)
+
+    // Hat Switch
+    0x05, 0x01,        // Usage Page (Generic Desktop)
+    0x09, 0x39,        // Usage (Hat Switch)
+    0x15, 0x00,        // Logical Minimum (0)
+    0x25, 0x07,        // Logical Maximum (7)
+    0x35, 0x00,        // Physical Minimum (0)
+    0x46, 0x3b, 0x01,  // Physical Maximum (315)
+    0x65, 0x14,        // Unit (Degrees)
+    0x75, 0x04,        // Report Size (4)
+    0x95, 0x01,        // Report Count (1)
+    0x81, 0x02,        // Input (Data, Var, Abs)
+
+    // Padding (4 bits) to align the next byte
+    0x75, 0x01,        // Report Size (1)
+    0x95, 0x04,        // Report Count (4)
+    0x81, 0x01,        // Input (Constant, Array, Abs)
+
+    // 32 Buttons
+    0x05, 0x09,        // Usage Page (Button)
+    0x19, 0x01,        // Usage Minimum (1)
+    0x29, 0x20,        // Usage Maximum (32)
+    0x15, 0x00,        // Logical Minimum (0)
+    0x25, 0x01,        // Logical Maximum (1)
+    0x75, 0x01,        // Report Size (1)
+    0x95, 0x20,        // Report Count (32)
+    0x81, 0x02,        // Input (Data, Var, Abs)
+
+    0xc0               // End Collection
 };
 
 // Invoked when received GET HID REPORT DESCRIPTOR
